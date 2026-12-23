@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý công việc</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Toast thông báo nổi -->
+  <div id="toast-box" class="toast-box hidden"></div>
+
+  <!-- ==================== 1. MÀN HÌNH ĐĂNG NHẬP / TẠO TÀI KHOẢN ==================== -->
+  <section id="auth-view" class="view">
+    <header class="neo-topbar">
+      <h1 class="neo-topbar-title">Quản lý công việc</h1>
+    </header>
+
+    <div class="auth-container">
+      <div class="auth-avatar-circle">📝</div>
+
+      <div class="auth-switch">
+        <button type="button" id="tab-login" class="neo-tab active">Đăng nhập</button>
+        <button type="button" id="tab-register" class="neo-tab">Tạo tài khoản</button>
+      </div>
+
+      <!-- Form Đăng nhập -->
+      <form id="login-form" class="neo-form">
+        <input type="email" id="login-email" class="neo-input" placeholder="Email (ví dụ: nguyenvana@gmail.com)" required />
+        <input type="password" id="login-password" class="neo-input" placeholder="Mật khẩu" required />
+        <button type="submit" class="black-pill-btn">Đăng Nhập</button>
+      </form>
+
+      <!-- Form Đăng ký -->
+      <form id="register-form" class="neo-form hidden">
+        <input type="text" id="reg-name" class="neo-input" placeholder="Họ và tên *" minlength="2" maxlength="100" required />
+        <input type="email" id="reg-email" class="neo-input" placeholder="Email (ví dụ: nguyenvana@gmail.com)" required />
+        <input type="password" id="reg-password" class="neo-input" placeholder="Mật khẩu (tối thiểu 6 ký tự) *" minlength="6" required />
+        <button type="submit" class="black-pill-btn">Tạo Tài Khoản</button>
+      </form>
+
+      <div class="demo-area">
+        <button type="button" id="btn-demo-login" class="yellow-neo-btn">
+          ⚡ Vào nhanh Tài khoản Mẫu (Demo)
+        </button>
+        <p class="demo-caption">
+          Demo: <b>demo@cloudproject.edu.vn</b> / <b>DemoPassword123!</b>
+          &bull; <a href="/health" target="_blank" rel="noopener">/health</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. MÀN HÌNH TRANG CHỦ CÔNG VIỆC ==================== -->
+  <section id="home-view" class="view hidden">
+    <div class="home-header">
+      <div class="greeting-block">
+        <h1 id="greeting-title" class="greeting-title">👋 Chào buổi sáng</h1>
+        <p id="greeting-date" class="greeting-date">🗓️ Thứ Tư, ngày 23 tháng 12 năm 2026</p>
+      </div>
+
+      <div class="home-top-controls">
+        <div id="filter-group" class="filter-group hidden">
+          <button type="button" class="filter-chip active" data-status="all">Tất cả (<span id="cnt-all">0</span>)</button>
+          <button type="button" class="filter-chip" data-status="pending">Chưa hoàn thành (<span id="cnt-pending">0</span>)</button>
+          <button type="button" class="filter-chip" data-status="completed">Đã hoàn thành (<span id="cnt-completed">0</span>)</button>
+        </div>
+
+        <div class="user-pill">
+          <span id="current-user-name"></span>
+          <a href="/health" target="_blank" rel="noopener" class="health-mini" title="Kiểm tra /health">● /health</a>
+          <button type="button" id="btn-logout" class="logout-mini">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Khi chưa có công việc nào (giống hệt ảnh mẫu 4) -->
+    <div id="empty-home" class="empty-home hidden">
+      <h2>Bạn chưa có công việc nào</h2>
+      <p>Nhấn vào nút + để thêm công việc mới</p>
+    </div>
+
+    <!-- Danh sách công việc -->
+    <div id="tasks-container" class="tasks-container hidden"></div>
+
+    <!-- Nút tròn đen + góc phải dưới -->
+    <button type="button" id="btn-open-create" class="fab-add" title="Thêm công việc mới" aria-label="Thêm công việc mới">+</button>
+  </section>
+
+  <!-- ==================== 3. MÀN HÌNH THÊM / CẬP NHẬT CÔNG VIỆC ==================== -->
+  <section id="form-view" class="view hidden">
+    <header class="neo-topbar">
+      <button type="button" id="btn-back-home" class="back-btn" aria-label="Quay lại">&#10094;</button>
+      <h1 id="form-view-title" class="neo-topbar-title">Thêm Công Việc Mới</h1>
+    </header>
+
+    <form id="task-form" class="create-container">
+      <input type="hidden" id="form-task-id" />
+
+      <!-- Vòng tròn đen chứa Emoji + nút cây bút -->
+      <div class="emoji-avatar-wrap">
+        <div id="selected-emoji-circle" class="emoji-circle" title="Bấm để chọn biểu tượng">
+          <span id="selected-emoji">🤪</span>
+          <button type="button" id="btn-pick-emoji" class="emoji-edit-badge" aria-label="Đổi biểu tượng">✏️</button>
+        </div>
+
+        <!-- Bảng chọn nhanh Emoji -->
+        <div id="emoji-popover" class="emoji-popover hidden"></div>
+      </div>
+
+      <!-- Nút TÌM BIỂU TƯỢNG BẰNG AI -->
+      <button type="button" id="btn-ai-emoji" class="ai-emoji-btn">
+        ✨ TÌM BIỂU TƯỢNG BẰNG AI
+      </button>
+
+      <!-- Các ô nhập liệu chuẩn theo ảnh mẫu -->
+      <div class="form-fields-col">
+        <input
+          type="text"
+          id="input-title"
+          class="neo-input"
+          placeholder="Tên công việc *"
+          maxlength="200"
+          required
+        />
+
+        <textarea
+          id="input-desc"
+          class="neo-textarea"
+          placeholder="Mô tả công việc"
+          maxlength="2000"
+        ></textarea>
+
+        <input
+          type="text"
+          id="input-due"
+          class="neo-input"
+          placeholder="Thời hạn công việc"
+          onfocus="this.type='date'"
+          onblur="if(!this.value) this.type='text'"
+        />
+
+        <input
+          type="number"
+          id="input-minutes"
+          class="neo-input"
+          placeholder="Thời gian dự kiến (Phút) [Tùy chọn]"
+          min="1"
+          max="10080"
+        />
+
+        <!-- Ô trạng thái (hiện khi Sửa công việc để đáp ứng cập nhật trạng thái) -->
+        <div id="status-field-wrap" class="cat-block hidden">
+          <label class="field-label" for="input-status">Trạng thái</label>
+          <select id="input-status" class="neo-select-yellow">
+            <option value="pending">Chưa hoàn thành</option>
+            <option value="completed">Đã hoàn thành</option>
+          </select>
+        </div>
+
+        <!-- Danh mục (Dropdown giống hệt ảnh 1, 2, 3) -->
+        <div class="cat-block">
+          <label class="field-label">Danh mục</label>
+          <button type="button" id="btn-cat-dropdown" class="cat-trigger">
+            <span id="cat-trigger-label">Chọn danh mục</span>
+            <span id="cat-trigger-arrow" class="cat-arrow">&#8964;</span>
+          </button>
+
+          <div id="cat-dropdown-panel" class="cat-panel hidden">
+            <div class="cat-panel-title">Chọn danh mục (tối đa 3)</div>
+            <div class="cat-panel-sub">Đã chọn: <em id="cat-selected-text">chưa có</em></div>
+
+            <div id="cat-fav-section">
+              <div class="cat-group-label"><span class="star">★</span> Danh mục yêu thích</div>
+              <div id="cat-fav-list" class="cat-items-list"></div>
+            </div>
+
+            <div id="cat-other-section">
+              <div class="cat-group-label">Danh mục khác</div>
+              <div id="cat-other-list" class="cat-items-list"></div>
+            </div>
+
+            <button type="button" id="btn-edit-categories" class="edit-cat-btn">
+              ✏️ CHỈNH SỬA DANH MỤC
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-submit-task" class="black-pill-btn submit-task-btn">
+          Tạo Công Việc
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ==================== MODAL CHỈNH SỬA DANH MỤC ==================== -->
+  <div id="cat-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>✏️ Chỉnh sửa danh mục</h3>
+        <button type="button" id="btn-close-cat-modal" class="modal-close">&times;</button>
+      </div>
+      <p class="modal-tip">Bấm vào ngôi sao ★ để đưa lên mục Yêu thích, hoặc thêm danh mục mới:</p>
+
+      <div id="manage-cat-list" class="manage-cat-list"></div>
+
+      <form id="add-cat-form" class="add-cat-row">
+        <input type="text" id="new-cat-emoji" class="neo-input small-emoji-in" placeholder="🎯" maxlength="4" value="🎯" />
+        <input type="text" id="new-cat-name" class="neo-input" placeholder="Tên danh mục mới..." maxlength="40" required />
+        <input type="color" id="new-cat-color" class="color-in" value="#38bdf8" title="Chọn màu" />
+        <button type="submit" class="yellow-neo-btn">Thêm</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

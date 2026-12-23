@@ -1,0 +1,39 @@
+# ============================================================================
+# Render Blueprint (Infrastructure as Code) - Trien khai 1-Click len Cloud
+# Tu dong khoi tao:
+#   1. PostgreSQL 16 Managed Database (Region: Singapore)
+#   2. Docker Web Service (Region: Singapore, HTTPS tu dong, Healthcheck /health)
+# ============================================================================
+
+databases:
+  - name: cloudtask-db
+    databaseName: task_manager
+    user: task_user
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: cloudtask-app
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "8080"
+      - key: APP_VERSION
+        value: v1.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cloudtask-db
+          property: connectionString
+      - key: DB_SSL
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_DEMO_DATA
+        value: "true"

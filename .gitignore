@@ -1,0 +1,29 @@
+# Bien moi truong va thong tin bi mat (TUYET DOI KHONG DAY LEN GIT)
+.env
+.env.local
+.env.production
+.env.*.local
+!.env.example
+
+# Khoa bi mat va chung chi
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+
+# Thu vien Node.js
+node_modules/
+backend/node_modules/
+npm-debug.log*
+
+# Sao luu database cuc bo & file de bai
+backups/
+*.sql
+*.dump
+Project-Cloud-Computing.pdf
+
+# He dieu hanh & IDE
+.DS_Store
+Thumbs.db
+.vscode/settings.json

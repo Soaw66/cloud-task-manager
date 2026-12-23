@@ -1,0 +1,15 @@
+.git
+.gitignore
+.github
+.env
+.env.*
+node_modules
+backend/node_modules
+npm-debug.log*
+docs
+scripts
+backups
+*.pdf
+*.md
+Dockerfile
+docker-compose.yml

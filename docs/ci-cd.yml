@@ -1,0 +1,80 @@
+name: CI/CD - Build, Test & Push Docker Image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: task_manager_test
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check that no .env or secret file is tracked in Git
+        run: |
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            echo "ERROR: File .env must never be committed to Git!"
+            exit 1
+          fi
+
+      - name: Install backend dependencies
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Smoke test API & /health with PostgreSQL
+        env:
+          PORT: 8080
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: task_manager_test
+          DB_USER: test_user
+          DB_PASSWORD: test_password_ci
+          JWT_SECRET: ci-test-jwt-secret-key
+          SEED_DEMO_DATA: 'true'
+        run: |
+          node backend/src/server.js &
+          APP_PID=$!
+          sleep 4
+          curl -fsS http://127.0.0.1:8080/health | grep '"status":"ok"'
+          kill $APP_PID
+
+      - name: Build Docker image v1.0
+        run: docker build -t task-app:v1.0 .
+
+      - name: Login & Push to Docker Hub (runs when DOCKERHUB_USERNAME secret is configured)
+        if: github.event_name == 'push' && env.DOCKERHUB_USERNAME != ''
+        run: |
+          echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+          IMAGE_TAG="${GITHUB_REF_NAME:-latest}"
+          docker tag task-app:v1.0 "$DOCKERHUB_USERNAME/task-app:v1.0"
+          docker tag task-app:v1.0 "$DOCKERHUB_USERNAME/task-app:$IMAGE_TAG"
+          docker push "$DOCKERHUB_USERNAME/task-app:v1.0"
+          docker push "$DOCKERHUB_USERNAME/task-app:$IMAGE_TAG"
